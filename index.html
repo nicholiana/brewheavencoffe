@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brew Heaven Café</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+  body { font-family: Poppins, sans-serif; background: #f7f3ee; margin: 0; padding: 15px; }
+  h1 { text-align: center; color: #4b2e19; margin-top: 10px; font-size: 32px; }
+  h3.category-title { color: #4b2e19; font-size: 22px; margin: 20px 0 10px; }
+  .container { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 15px; }
+  .card { background: white; border-radius: 12px; overflow: hidden; box-shadow: 0 5px 15px rgba(0,0,0,0.1); transition: 0.2s; }
+  .card:hover { transform: scale(1.03); }
+  .card img { width: 100%; height: 120px; object-fit: cover; }
+  .card-content { padding: 10px; }
+  .price { color: #b85c38; font-weight: bold; }
+  .inventory { font-size: 12px; color: #555; margin: 5px 0; }
+  button { width: 100%; padding: 8px; background: #6f4e37; color: white; border: none; border-radius: 6px; cursor: pointer; margin-top: 5px; }
+  button:hover { background: #4b2e19; }
+  #cartBox { background: white; margin-top: 20px; padding: 15px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+  #cartItems div { padding: 5px 0; border-bottom: 1px solid #eee; }
+  #receipt { display: none; font-family: monospace; }
+  @media print {
+    body * { visibility: hidden; }
+    #receipt, #receipt * { visibility: visible; }
+    #receipt { position: absolute; top: 0; left: 0; width: 100%; }
+  }
+</style>
+</head>
+<body>
+
+<h1>☕ Brew Heaven Café</h1>
+
+<h3 class="category-title">Coffee & Drinks</h3>
+<div class="container" id="coffeeContainer"></div>
+
+<h3 class="category-title">Cakes & Pastries</h3>
+<div class="container" id="pastryContainer"></div>
+
+<h3 class="category-title">Breads</h3>
+<div class="container" id="breadContainer"></div>
+
+<div id="cartBox">
+  <h2>🛒 Your Cart</h2>
+  <div id="cartItems">Cart is empty.</div>
+  <h3>Total: ₱<span id="totalPrice">0</span></h3>
+  <button onclick="checkout()">Checkout & Print Receipt</button>
+</div>
+
+<div id="receipt"></div>
+
+<script>
+  let cart = [];
+  let total = 0;
+
+  const products = [
+    { id: 1, category: "coffee", name: "Caramel Latte", price: 149, stock: 10, img: "https://images.unsplash.com/photo-1512568400610-62da28bc8a13?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 2, category: "coffee", name: "Iced Mocha", price: 129, stock: 12, img: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 3, category: "coffee", name: "Classic Brew", price: 99, stock: 15, img: "https://images.unsplash.com/photo-1509042239860-f550ce710b93?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+
+    { id: 4, category: "pastry", name: "Chocolate Cake", price: 199, stock: 8, img: "https://images.unsplash.com/photo-1601972599720-56c1f2f0f7b6?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 5, category: "pastry", name: "Strawberry Cheesecake", price: 229, stock: 7, img: "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 6, category: "pastry", name: "Croissant", price: 75, stock: 14, img: "https://images.unsplash.com/photo-1588195542454-b8d9f5795d0b?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+
+    { id: 7, category: "bread", name: "Garlic Bread", price: 79, stock: 10, img: "https://images.unsplash.com/photo-1608198093002-ad4e005484c2?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 8, category: "bread", name: "French Baguette", price: 59, stock: 9, img: "https://images.unsplash.com/photo-1509440159598-027414a514a9?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" },
+    { id: 9, category: "bread", name: "Cinnamon Roll", price: 89, stock: 12, img: "https://images.unsplash.com/photo-1608198093389-a1bb54c42221?ixlib=rb-4.0.3&auto=format&fit=crop&w=600&q=80" }
+  ];
+
+  function renderProducts() {
+    const coffee = document.getElementById("coffeeContainer");
+    const pastry = document.getElementById("pastryContainer");
+    const bread = document.getElementById("breadContainer");
+
+    products.forEach(p => {
+      const card = document.createElement("div");
+      card.className = "card";
+      card.innerHTML = `
+        <img src="${p.img}">
+        <div class="card-content">
+          <h3>${p.name}</h3>
+          <div class="price">₱${p.price}</div>
+          <div class="inventory">Stock: <span id="stock-${p.id}">${p.stock}</span></div>
+          <button onclick="addToCart(${p.id})">Add to Cart</button>
+        </div>
+      `;
+      if (p.category === "coffee") coffee.appendChild(card);
+      if (p.category === "pastry") pastry.appendChild(card);
+      if (p.category === "bread") bread.appendChild(card);
+    });
+  }
+  renderProducts();
+
+  function addToCart(id) {
+    const item = products.find(p => p.id === id);
+    if (item.stock <= 0) return alert("Out of stock!");
+    item.stock--;
+    document.getElementById(`stock-${id}`).innerText = item.stock;
+    cart.push({ name: item.name, price: item.price });
+    total += item.price;
+    updateCart();
+  }
+
+  function updateCart() {
+    const cartDiv = document.getElementById("cartItems");
+    cartDiv.innerHTML = "";
+    if (cart.length === 0) {
+      cartDiv.innerHTML = "Cart is empty.";
+    } else {
+      cart.forEach(i => {
+        const row = document.createElement("div");
+        row.innerHTML = `${i.name} — ₱${i.price}`;
+        cartDiv.appendChild(row);
+      });
+    }
+    document.getElementById("totalPrice").innerText = total;
+  }
+
+  function checkout() {
+    if (cart.length === 0) return alert("Your cart is empty!");
+    let receiptText = `
+<h2>Brew Heaven Café Receipt</h2>
+<pre>
+----------------------------------------
+Item                     Price
+----------------------------------------
+`;
+    cart.forEach(i => {
+      receiptText += `${i.name.padEnd(20)} ₱${i.price}\n`;
+    });
+    receiptText += `
+----------------------------------------
+TOTAL: ₱${total}
+----------------------------------------
+Thank you for your purchase!
+</pre>`;
+    const receiptDiv = document.getElementById("receipt");
+    receiptDiv.innerHTML = receiptText;
+    receiptDiv.style.display = "block";
+    window.print();
+    cart = []; total = 0;
+    updateCart();
+  }
+</script>
+
+</body>
+</html>
